@@ -1,26 +1,141 @@
 @import "tailwindcss";
 
+/* Breakpoints, widest first. Each one also applies to everything narrower. */
+@custom-variant lap (@media (width <= 1280px));
+@custom-variant tab (@media (width <= 1080px));
+@custom-variant phone (@media (width <= 720px));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --bg: #ffffff;
+  --panel: #f4f3f6;
+  --card: #ffffff;
+  --line: #e8e6ec;
+  --edge: #c6c3cc;
+  --rim: #8b8695;
+  --ink: #1c1a20;
+  --soft: #59555f;
+  --faint: #716d78;
+  --red: #d63f26;
+  --redhot: #b9331d;
+  --redink: #ffffff;
+  --shade: rgba(28, 26, 32, 0.14);
+  --cable: #262527;
+  --shine: #515054;
+  --ok: #1c7a4b;
+  --off: #a39eab;
+  --blank: #e6e4ea;
+  --quiet: #f4f3f6;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121115;
+  --panel: #1b1a1f;
+  --card: #1f1e24;
+  --line: #2d2b33;
+  --edge: #4d4955;
+  --rim: #7d7888;
+  --ink: #f6f4f8;
+  --soft: #b5b1bc;
+  --faint: #96919d;
+  --red: #ff7152;
+  --redhot: #ff8a70;
+  --redink: #1c1a20;
+  --shade: rgba(0, 0, 0, 0.6);
+  --cable: #4c4854;
+  --shine: #77727f;
+  --ok: #2f9d65;
+  --off: #5d5866;
+  --blank: #2b2931;
+  --quiet: #29272f;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-rim: var(--rim);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-faint: var(--faint);
+  --color-red: var(--red);
+  --color-redhot: var(--redhot);
+  --color-redink: var(--redink);
+  --color-shade: var(--shade);
+  --color-cable: var(--cable);
+  --color-shine: var(--shine);
+  --color-ok: var(--ok);
+  --color-off: var(--off);
+  --color-blank: var(--blank);
+  --color-quiet: var(--quiet);
+  --font-sans: var(--font-gabarito), var(--font-mukta), "Trebuchet MS", Arial, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
+@theme {
+  /* The one near-black that stays the same in light and dark */
+  --color-night: #1c1a20;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Type sizes. They shrink by themselves on small screens, see below */
+  --text-note: 17px;
+  --text-body: 20px;
+  --text-title: 24px;
+  --text-step: 30px;
+  --text-h2: 72px;
+  --animate-dots: dots 1200ms infinite;
+  --animate-current: current 620ms linear infinite;
+
+  @keyframes dots {
+    0%, 60%, 100% { opacity: 0.35; }
+    30% { opacity: 1; }
+  }
+  @keyframes current {
+    to { stroke-dashoffset: -44; }
+  }
+}
+
+@media (width <= 1080px) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --text-h2: 56px;
+  }
+}
+
+@media (width <= 720px) {
+  :root {
+    --text-note: 16px;
+    --text-body: 18px;
+    --text-title: 22px;
+    --text-step: 26px;
+    --text-h2: 44px;
+  }
+}
+
+/* The centred column every section sits in */
+@utility wrap {
+  width: min(1240px, 100% - 64px);
+  margin-inline: auto;
+  @variant phone {
+    width: calc(100% - 36px);
+  }
+}
+
+/* Keyboard focus ring. Move it with outline-offset-* */
+@utility ring-focus {
+  &:focus-visible {
+    outline: 3px solid var(--red);
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
 }
