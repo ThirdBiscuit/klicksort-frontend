@@ -19,3 +19,6 @@ export type Guest = keyof typeof GUESTS;
 export const GUEST_IDS = Object.keys(GUESTS) as Guest[];
 
 export const isGuest = (kind: string): kind is Guest => kind in GUESTS;
+
+// How many came to the party on the main page. The pictures only show some of them
+export const PARTY_SIZE = 300;
