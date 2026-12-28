@@ -3,15 +3,14 @@ import type { Ref } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Corners } from "@/components/ui/corners";
 import { Photo } from "@/components/ui/pictures";
-import { GUESTS } from "@/lib/guests";
+import { GUESTS, PARTY_SIZE } from "@/lib/guests";
 import { usePageWidth, usePhone, useTab } from "@/lib/hooks";
-import { commas } from "@/lib/math";
+import { clamp } from "@/lib/math";
 import { photosOf } from "@/lib/photos";
 
 type Props = {
   ref: Ref<HTMLDivElement>;
   portraitRef: Ref<HTMLSpanElement>;
-  count: number; // guests in the crowd
   seconds: number | null; // null until they start looking
   found: "eye" | "selfie" | null;
   open: boolean;
@@ -20,11 +19,10 @@ type Props = {
   onPlayAgain: () => void;
 };
 
-// The card on the crowd. When Radio is found it opens to the full width and shows the photos
+// The card above the crowd. When Radio is found it gets wider and shows the photos
 export function FindRadioCard({
   ref,
   portraitRef,
-  count,
   seconds,
   found,
   open,
@@ -41,7 +39,7 @@ export function FindRadioCard({
       ref={ref}
       role="group"
       aria-label="Find this guest"
-      className={`absolute top-[22px] left-0 grid gap-x-[18px] overflow-hidden rounded-[28px] bg-card p-3 shadow-[0_0_0_1px_var(--line),0_18px_44px_-14px_var(--shade)] transition-[width] duration-560 ease-out motion-reduce:transition-none tab:top-0 tab:grid-cols-[118px_minmax(0,1fr)] phone:w-full phone:grid-cols-[78px_minmax(0,1fr)] phone:gap-x-3.5 phone:rounded-3xl ${open ? "w-full grid-cols-[118px_322px_minmax(0,1fr)]" : "w-[404px] grid-cols-[118px_minmax(0,1fr)]"}`}
+      className={`absolute top-0 right-0 grid grid-cols-[118px_minmax(0,1fr)] gap-x-[18px] overflow-hidden rounded-[28px] bg-card p-3 shadow-[0_0_0_1px_var(--line),0_18px_44px_-14px_var(--shade)] transition-[width] duration-560 ease-out motion-reduce:transition-none tab:right-auto tab:left-0 phone:w-full phone:grid-cols-[78px_minmax(0,1fr)] phone:gap-x-3.5 phone:rounded-3xl ${open ? "w-[clamp(492px,100cqw-608px,640px)] tab:w-full" : "w-[404px]"}`}
     >
       <div
         className={`relative col-start-1 row-span-2 row-start-1 h-[146px] overflow-hidden rounded-[18px] phone:h-[98px] phone:rounded-[14px] ${open ? "phone:row-span-1" : ""}`}
@@ -65,16 +63,16 @@ export function FindRadioCard({
       </div>
 
       <div aria-live="polite" className="col-start-2 row-start-1 min-w-0">
-        <div className="pt-1 text-title leading-[1.05] font-bold tracking-[-0.015em] whitespace-nowrap phone:pt-0.5">
+        <div className="pt-1 text-title leading-[1.05] font-bold tracking-[-0.015em] whitespace-nowrap phone:pt-0.5 phone:whitespace-normal">
           {open ? `Radio is in ${GUESTS.radio.photos} photos` : "Can you find Radio?"}
         </div>
         <div className="mt-1.5 text-note leading-[1.3] text-pretty text-soft phone:mt-[3px]">
-          {open ? `${how} That leaves ${commas(count - 1)} guests.` : hint}
+          {open ? `${how} That leaves ${PARTY_SIZE - 1} guests.` : hint}
         </div>
       </div>
 
       <div
-        className={`col-start-2 row-start-2 flex items-center gap-2 self-end ${open ? "phone:col-span-full phone:row-start-3 phone:mt-3" : ""}`}
+        className={`col-start-2 row-start-2 flex flex-wrap items-center gap-2 self-end ${open ? "phone:col-span-full phone:row-start-3 phone:mt-3" : ""}`}
       >
         {open && (
           <ButtonLink variant="primarySmall" href="#how">
@@ -97,20 +95,20 @@ export function FindRadioCard({
   );
 }
 
-// Beside the words, or under them on smaller screens. The photos are as big as
-// the open card has room for, so they keep their size while it opens
+// Under the words. The photos are as big as the open card has room for, so they keep
+// their size while it opens
 function RadioPhotos() {
   const tab = useTab();
   const phone = usePhone();
-  const cardWidth = Math.min(1240, usePageWidth() - (phone ? 36 : 64));
-  // What is left for the photos: without the padding and, on a wide screen, the portrait and words
-  const room = cardWidth - (tab ? 24 : 500);
+  const page = usePageWidth();
+  const cardWidth = tab ? page - (phone ? 36 : 64) : clamp(page - 608, 492, 640);
+  const room = cardWidth - 24; // without the padding
   const photos = photosOf("radio").slice(0, room < 640 ? 3 : 4);
   const ratios = photos.reduce((sum, { ratio }) => sum + ratio, 0);
   const fitting = Math.floor((room - 8 * (photos.length - 1)) / ratios);
-  const height = Math.min(tab ? 150 : 146, fitting);
+  const height = Math.min(150, fitting);
   return (
-    <div className="col-start-3 row-span-2 row-start-1 flex min-w-0 items-center gap-2 [transition:translate_620ms_var(--ease-out),opacity_300ms_120ms] motion-reduce:transition-none tab:col-span-full tab:row-span-1 tab:row-start-3 tab:mt-3 phone:row-start-2 starting:translate-x-[30px] starting:opacity-0">
+    <div className="col-span-full row-start-3 mt-3 flex min-w-0 items-center gap-2 [transition:translate_620ms_var(--ease-out),opacity_300ms_120ms] motion-reduce:transition-none phone:row-start-2 starting:translate-x-[30px] starting:opacity-0">
       {photos.map(({ id, ratio }) => (
         <div key={id} className="flex-none" style={{ width: Math.floor(ratio * height), height }}>
           <Photo id={id} small className="rounded-xl" />

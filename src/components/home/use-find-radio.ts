@@ -13,17 +13,17 @@ export function useFindRadio() {
   const later = useLater();
   const still = useReducedMotion();
 
-  const [intro, setIntro] = useState(true); // until the visitor starts looking
-  const [asked, setAsked] = useState(0); // how many bubbles are up
   const [seconds, setSeconds] = useState<number | null>(null); // since they started looking
   const [bracket, setBracket] = useState<Bracket | null>(null);
   const [found, setFound] = useState<"eye" | "selfie" | null>(null);
   const [cardOpen, setCardOpen] = useState(false); // a moment after that
 
+  const cardRef = useRef<HTMLDivElement>(null);
   const portraitRef = useRef<HTMLSpanElement>(null); // the bracket on the card's picture
   const startedAt = useRef<number>(null); // when they started looking
   const aimedAt = useRef<Member>(null); // who the bracket is on
   const pointedAt = useRef<Member>(null); // who the pointer is on
+  const noticed = useRef(false); // the crowd has looked at you, at the pointer or at Radio
   const celebrating = useRef(false); // everybody looks at Radio, not at the pointer
   const dwellTimer = useRef<Timer>(undefined);
   const lookBackTimer = useRef<Timer>(undefined);
@@ -41,17 +41,20 @@ export function useFindRadio() {
     if (member) setBracket({ member, ...boxAround(crowd, member) });
   }, []);
 
-  const { crowdRef, floorRef, canvasRef, wordsRef, cardRef, ready, count, bubbles, placeCrowd } =
-    useCrowd({ still, onPlace: dropBracket, onRest: moveBracket });
+  const { crowdRef, floorRef, canvasRef, ready, placeCrowd } = useCrowd({
+    still,
+    onPlace: dropBracket,
+    onRest: moveBracket,
+  });
 
-  // They are busy with their party. Then they notice you, and start asking
+  // They are busy with their party. Then they notice you, unless you were faster
   useEffect(() => {
-    if (!ready || !intro) return;
-    const delays = still ? [0, 0, 0] : [2300, 3150, 4000];
-    const timers = delays.map((ms, i) => setTimeout(() => setAsked(i + 1), ms));
-    timers.push(setTimeout(() => crowdRef.current?.look("you"), 1100));
-    return () => timers.forEach(clearTimeout);
-  }, [ready, intro, still, crowdRef]);
+    if (!ready) return;
+    const timer = setTimeout(() => {
+      if (!noticed.current) crowdRef.current?.look("you");
+    }, 1100);
+    return () => clearTimeout(timer);
+  }, [ready, crowdRef]);
 
   const counting = seconds !== null && !found;
   useEffect(() => {
@@ -81,6 +84,7 @@ export function useFindRadio() {
     if (!crowd?.ready || !floor) return;
     const x = event.clientX;
     const y = event.clientY - floor.getBoundingClientRect().top;
+    noticed.current = true;
     if (!celebrating.current) {
       clearTimeout(lookBackTimer.current);
       crowd.look({ x, y });
@@ -90,7 +94,6 @@ export function useFindRadio() {
     if (found || y < 0 || cardRef.current?.contains(event.target as Node)) return;
     const member = crowd.memberAt(x, y, pressed ? 60 : 30);
     if (!member) return;
-    setIntro(false);
     if (startedAt.current === null) {
       startedAt.current = performance.now();
       setSeconds(0);
@@ -116,7 +119,7 @@ export function useFindRadio() {
     const crowd = crowdRef.current;
     const radio = crowd?.members.find((member) => member.star);
     if (found || !crowd || !radio) return;
-    setIntro(false);
+    noticed.current = true;
     // A selfie can also find Radio before anybody started looking
     if (startedAt.current !== null) {
       setSeconds(Math.max(1, Math.round((performance.now() - startedAt.current) / 1000)));
@@ -151,10 +154,12 @@ export function useFindRadio() {
     startedAt.current = null;
     setSeconds(null);
 
-    // A new crowd with Radio somewhere else, once the card has closed
+    // A new crowd with Radio somewhere else, once the card has closed. Not at the back on
+    // a phone, because the open card covers that part
     crowd.seed += 7;
     const random = seededRandom(crowd.seed);
-    crowd.star = { x: mix(0.3, 0.9, random()), y: mix(0.4, 0.66, random()) };
+    const [high, low] = crowd.width <= 720 ? [0.65, 0.85] : [0.4, 0.66];
+    crowd.star = { x: mix(0.3, 0.9, random()), y: mix(high, low, random()) };
     later(still ? 0 : 620, () => {
       placeCrowd();
       crowd.look("you", true);
@@ -174,13 +179,9 @@ export function useFindRadio() {
   return {
     floorRef,
     canvasRef,
-    wordsRef,
     cardRef,
     portraitRef,
     ready,
-    count,
-    bubbles,
-    bubblesUp: intro ? asked : 0,
     bracket,
     seconds,
     found,

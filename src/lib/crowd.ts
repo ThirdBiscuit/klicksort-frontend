@@ -51,9 +51,7 @@ const KIN = [
 
 const FRONT_FRAME = 5; // facing you
 const NEAR = 9; // how far away the front row is
-const LIFT = 6; // how high up you look from
-const GAP_X = 1.72;
-const GAP_Z = 1.5;
+const SHIFTS = [0, 0.5, 0.25, 0.75]; // so nobody stands right behind somebody else
 
 export type Member = {
   index: number;
@@ -106,6 +104,16 @@ export type Place = {
 };
 export type Arrange = (width: number, height: number) => Place[];
 
+// Rows of guests on one floor, smaller and higher up towards the back
+export type Floor = {
+  rows: number;
+  front: number; // size of the front row in pixels
+  foot: number; // room under the front row
+  lift: number; // how high up you look from
+  gap: number; // from one guest to the next, in guests
+  depth: number; // from one row to the next
+};
+
 type Options = {
   still: boolean; // no motion at all
   small?: boolean; // use the small sheets
@@ -115,11 +123,8 @@ type Options = {
   seed?: number;
   // Either a place for each of them...
   arrange?: Arrange;
-  // ...or a floor full of guests
-  count?: number;
-  front?: number; // size of the front row in pixels
-  pad?: number; // room under the front row
-  headroom?: number;
+  // ...or a floor for them to stand on
+  floor?: Floor;
   star?: { x: number; y: number }; // where Radio hides, in shares of the crowd
 };
 
@@ -163,6 +168,7 @@ export class Crowd {
   star: { x: number; y: number } | null;
   seed: number;
   arrange?: Arrange;
+  floor?: Floor;
   width = 0;
   height = 0;
   // Called when everybody has stopped moving
@@ -170,7 +176,6 @@ export class Crowd {
 
   private context: CanvasRenderingContext2D | null = null;
   private pixelRatio = 1;
-  private clear: Rect[] = [];
   private kinds: Kind[];
   private sources: string[] = [];
   private sheets = new Map<Kind, HTMLImageElement>();
@@ -197,6 +202,7 @@ export class Crowd {
     this.star = options.star ?? null;
     this.seed = options.seed ?? 11;
     this.arrange = options.arrange;
+    this.floor = options.floor;
     this.kinds = options.kinds ?? KINDS;
   }
 
@@ -232,11 +238,10 @@ export class Crowd {
 
   // ---- Places
 
-  // Puts everybody in place. Nobody stands inside the `clear` areas
-  stand(width: number, height: number, clear: Rect[] = []) {
+  // Puts everybody in place
+  stand(width: number, height: number) {
     this.width = width;
     this.height = height;
-    this.clear = clear;
 
     const random = seededRandom(this.seed + 5);
     const chosen: Cast[] = this.arrange
@@ -295,57 +300,33 @@ export class Crowd {
   }
 
   private fillFloor(random: () => number) {
-    const { count = 300 } = this.options;
-    // A few more places than guests. The empty ones are mostly at the back,
-    // so the crowd thins out instead of ending in a line
-    let front = this.options.front ?? 118;
-    let places = this.places(front);
-    while (places.length < count * 1.1 && front > 60) {
-      front -= 2;
-      places = this.places(front);
-    }
-    if (places.length > count) {
-      const last = places.map((place) => place.order).sort((a, b) => a - b)[count - 1];
-      places = places.filter((place) => place.order <= last);
-    }
-    const chosen = this.castPlaces(places, random);
+    const chosen = this.castPlaces(this.floor ? this.places(this.floor) : [], random);
     if (this.star) this.hideStar(chosen, this.star);
     return chosen;
   }
 
   // One floor seen from a little above: further back is smaller and higher up
-  private places(front: number) {
+  private places({ rows, front, foot, lift, gap, depth }: Floor) {
     const random = seededRandom(this.seed);
-    const { pad = 30, headroom = 1.62 } = this.options;
-    const horizon = this.height - pad - LIFT * front;
-    const places: { x: number; y: number; size: number; order: number; turn: number }[] = [];
-    for (let row = 0; row < 70; row++) {
-      const depth = NEAR + row * GAP_Z;
-      const base = (front * NEAR) / depth;
-      const step = GAP_X * base;
-      if (horizon + LIFT * base - headroom * base < 0) break;
+    const places: { x: number; y: number; size: number; turn: number }[] = [];
+    for (let row = 0; row < rows; row++) {
+      const away = NEAR + row * depth;
+      const base = (front * NEAR) / away;
+      const step = gap * base;
       const columns = Math.ceil(this.width / step) + 3;
       const line = Array.from(
         { length: columns },
-        (_, i) => i - (columns - 1) / 2 + (row % 2 ? 0.5 : 0),
+        (_, i) => i - (columns - 1) / 2 + SHIFTS[row % SHIFTS.length],
       ).sort((a, b) => Math.abs(a) - Math.abs(b));
       for (const column of line) {
         const jitterX = random() - 0.5;
         const jitterZ = random() - 0.5;
-        const size = (front * NEAR) / (depth + jitterZ * 0.6);
+        const size = (front * NEAR) / (away + jitterZ * 0.6);
         const x = this.width / 2 + column * step + jitterX * 0.5 * base;
-        const y = horizon + LIFT * size;
-        const offPage = x < -0.3 * size || x > this.width + 0.3 * size;
-        const covered = this.clear.some(
-          ([left, top, right, bottom]) =>
-            x + 0.72 * size > left &&
-            x - 0.72 * size < right &&
-            y > top &&
-            y - 1.36 * size < bottom,
-        );
-        if (offPage || covered) continue;
+        const y = this.height - foot - lift * (front - size);
+        if (x < -0.3 * size || x > this.width + 0.3 * size) continue;
         const turn = Math.round(column + 40) % 2 ? 1 : -1;
-        places.push({ x, y, size, order: random() + row * 0.07, turn });
+        places.push({ x, y, size, turn });
       }
     }
     return places;
@@ -516,19 +497,6 @@ export class Crowd {
       }
     }
     return best;
-  }
-
-  // Somebody near this spot, in shares of the crowd, with nothing in the way
-  memberNear(x: number, y: number, except: Member[] = []) {
-    let best: { cost: number; member: Member } | null = null;
-    for (const [i, member] of this.members.entries()) {
-      if (except.includes(member) || member.star) continue;
-      const hidden = this.hiddenShare(member, this.members.slice(i + 1).reverse());
-      const far = Math.hypot(member.x / this.width - x, (member.y / this.height - y) * 0.7);
-      const cost = far + hidden * 0.3;
-      if (!best || cost < best.cost) best = { cost, member };
-    }
-    return best?.member ?? null;
   }
 
   // ---- What they do

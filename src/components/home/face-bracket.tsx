@@ -1,21 +1,7 @@
 import type { CSSProperties } from "react";
 import { Corners } from "@/components/ui/corners";
 import { usePageWidth } from "@/lib/hooks";
-import type { Bubble } from "./use-crowd";
 import type { Bracket } from "./use-find-radio";
-
-// What the guests keep asking. The first `shown` bubbles are up
-export function CrowdBubbles({ bubbles, shown }: { bubbles: Bubble[]; shown: number }) {
-  return bubbles.map(({ text, x, y, onRight, anchor }, i) => (
-    <span
-      key={text}
-      className={`absolute rounded-[18px] bg-card px-[15px] pt-[9px] pb-2.5 text-note leading-[1.2] font-semibold whitespace-nowrap shadow-[0_0_0_1px_var(--line),0_12px_28px_-12px_var(--shade)] [transition:scale_380ms_var(--ease-out),opacity_180ms] motion-reduce:transition-none phone:px-[13px] phone:pt-2 phone:pb-[9px] ${onRight ? "rounded-br-md" : "rounded-bl-md"} ${i < shown ? "" : "scale-60 opacity-0"}`}
-      style={{ left: x, top: y, translate: `-${anchor}% -100%`, transformOrigin: `${anchor}% 100%` }}
-    >
-      {text}
-    </span>
-  ));
-}
 
 // The viewfinder round one face in the crowd, with a name under it
 export function FaceBracket({ bracket, found }: { bracket: Bracket; found: boolean }) {
