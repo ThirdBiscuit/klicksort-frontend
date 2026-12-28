@@ -64,7 +64,7 @@ export function GuestPhotos() {
   });
 
   return (
-    <section aria-label="What a guest gets" className="pt-[140px] phone:pt-10">
+    <section aria-label="What a guest gets" className="pt-[200px] phone:pt-16">
       <div className="wrap">
         <div className="flex items-end justify-between gap-12 tab:flex-wrap tab:gap-5 phone:gap-[18px]">
           <h2 className="max-w-[740px] text-h2 leading-[0.96] font-bold tracking-[-0.022em] text-balance phone:leading-[0.98]">

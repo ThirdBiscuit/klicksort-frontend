@@ -20,7 +20,7 @@ export function HowItWorks() {
       ref={section}
       id="how"
       aria-label="How it works"
-      className="wrap pt-[140px] phone:scroll-mt-10 phone:pt-10"
+      className="wrap -scroll-mt-[60px] pt-[200px] phone:scroll-mt-4 phone:pt-16"
     >
       <h2 className="text-h2 leading-[0.96] font-bold tracking-[-0.022em] text-balance phone:leading-[0.98]">
         Two steps for you, one for them

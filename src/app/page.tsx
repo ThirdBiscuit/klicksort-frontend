@@ -28,7 +28,8 @@ export default function Home() {
   return (
     <>
       <Header links={LINKS} />
-      <main>
+      {/* The headings are a little smaller here, to leave more room around them */}
+      <main className="not-tab:[--text-h2:64px]">
         <Hero />
         <GuestPhotos />
         <StudioNameProvider>

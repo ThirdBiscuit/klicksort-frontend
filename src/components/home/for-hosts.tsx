@@ -100,7 +100,7 @@ export function ForHosts() {
     <section
       id="hosts"
       aria-label="For hosts"
-      className="wrap grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center gap-[72px] pt-[140px] tab:grid-cols-1 tab:gap-[34px] phone:scroll-mt-10 phone:pt-10"
+      className="wrap grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center -scroll-mt-[60px] gap-[72px] pt-[200px] tab:grid-cols-1 tab:gap-[34px] phone:scroll-mt-4 phone:pt-16"
     >
       <div>
         <h2 className="text-h2 leading-[0.96] font-bold tracking-[-0.022em] text-balance phone:leading-[0.98]">

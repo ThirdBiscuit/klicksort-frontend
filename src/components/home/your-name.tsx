@@ -17,7 +17,7 @@ export function YourName() {
   const [spot, setSpot] = useState(SPOTS[0]);
 
   return (
-    <section aria-label="Your name on every photo" className="wrap pt-[140px] phone:pt-10">
+    <section aria-label="Your name on every photo" className="wrap pt-[200px] phone:pt-16">
       <h2 className="max-w-[1200px] text-h2 leading-[0.96] font-bold tracking-[-0.022em] text-balance phone:leading-[0.98]">
         You’re in none of the photos.{" "}
         <span className="block">So your name goes on all of them.</span>

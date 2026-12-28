@@ -86,7 +86,7 @@ export function Questions() {
     <section
       id="questions"
       aria-label="Questions"
-      className="wrap pt-[140px] phone:scroll-mt-10 phone:pt-10"
+      className="wrap -scroll-mt-[60px] pt-[200px] phone:scroll-mt-4 phone:pt-16"
     >
       <div className="grid grid-cols-2 items-start gap-[84px] tab:grid-cols-1 tab:gap-12">
         <div>

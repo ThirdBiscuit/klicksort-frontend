@@ -13,7 +13,7 @@ export function Prices() {
     <section
       id="prices"
       aria-label="Prices"
-      className="wrap pt-[140px] phone:scroll-mt-10 phone:pt-10"
+      className="wrap -scroll-mt-[60px] pt-[200px] phone:scroll-mt-4 phone:pt-16"
     >
       <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-16 rounded-[40px] bg-panel px-16 pt-[60px] pb-14 tab:grid-cols-1 tab:gap-[34px] tab:p-11 phone:gap-5 phone:rounded-[28px] phone:px-5 phone:pt-7 phone:pb-5">
         <div>
